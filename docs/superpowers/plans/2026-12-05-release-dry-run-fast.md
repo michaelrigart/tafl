@@ -1,6 +1,6 @@
 # One Real Build in the Release Dry-Run Suite (Tafl Port) Implementation Plan
 
-**Status:** In progress — PR #5
+**Status:** Implemented — PR #5. Completed: do not run it again.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -51,11 +51,11 @@ Recon diffed Tafl's suite against Muninn's at `M~1`, and Tafl's `scripts/release
 
 **Files:** none committed (`build/` is ignored).
 
-- [ ] **Step 1: Make a counting shim:** `build/xcb-count/xcodebuild`, executable, that appends its arguments as one line to the checkout's `build/xcb-count.log` (by absolute path) and then runs `exec /usr/bin/xcodebuild "$@"`. Empty the log.
-- [ ] **Step 2: Run the suite** on the unchanged suite, outside the sandbox, from the checkout's root:
+- [x] **Step 1: Make a counting shim:** `build/xcb-count/xcodebuild`, executable, that appends its arguments as one line to the checkout's `build/xcb-count.log` (by absolute path) and then runs `exec /usr/bin/xcodebuild "$@"`. Empty the log.
+- [x] **Step 2: Run the suite** on the unchanged suite, outside the sandbox, from the checkout's root:
   `PATH="$PWD/build/xcb-count:$PATH" DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer /usr/bin/time -p scripts/tests/test-release-dry-run`
   Expected: `<n> of <n> cases passed`, exit 0. Keep the result line and the `real` seconds.
-- [ ] **Step 3: Count the real builds:** the log's lines other than `-version`. Expected: 7 (scenario a, c3 and its rerun, d and its resume, d2, i).
+- [x] **Step 3: Count the real builds:** the log's lines other than `-version`. Expected: 7 (scenario a, c3 and its rerun, d and its resume, d2, i).
 
 ### Task 2: Port Muninn's change
 
@@ -68,11 +68,11 @@ Recon diffed Tafl's suite against Muninn's at `M~1`, and Tafl's `scripts/release
 - Consumes: `$fast_build`, `new_scenario <name> [--fast]`, `run_release`, `fail`, `$STUB_DIR`, `$dir`.
 - Produces: `$base_path`, `$fast_guard`.
 
-- [ ] **Step 1: Apply the renamed patch.**
+- [x] **Step 1: Apply the renamed patch.**
   `git -C "$MUNINN" show "$M" -- scripts/tests/test-release-dry-run >"$TMPDIR/port.diff"`, then, only if that succeeded, `sed -e 's/muninn/tafl/g' -e 's/Muninn/Tafl/g' "$TMPDIR/port.diff" >"$TMPDIR/port-tafl.diff"` and `git apply "$TMPDIR/port-tafl.diff"`. Expected: every hunk applies; `git diff --stat` shows `scripts/tests/test-release-dry-run` only, 35 insertions and 13 deletions.
-- [ ] **Step 2: Check the port is exact.** Diff Muninn's suite at `M~1` against Tafl's at the start point, and Muninn's at `M` against Tafl's working copy, each after the rename, through files in `$TMPDIR` (process substitution fails inside the sandbox). Expected: ignoring the hunk headers' line numbers, the two diffs list the same lines (only the differences above), so the port added nothing and dropped nothing.
-- [ ] **Step 3: Syntax.** `/bin/bash -n scripts/tests/test-release-dry-run`. Expected: exit 0.
-- [ ] **Step 4: Commit** the script: "Run four release scenarios on the fast build behind a real-build guard".
+- [x] **Step 2: Check the port is exact.** Diff Muninn's suite at `M~1` against Tafl's at the start point, and Muninn's at `M` against Tafl's working copy, each after the rename, through files in `$TMPDIR` (process substitution fails inside the sandbox). Expected: ignoring the hunk headers' line numbers, the two diffs list the same lines (only the differences above), so the port added nothing and dropped nothing.
+- [x] **Step 3: Syntax.** `/bin/bash -n scripts/tests/test-release-dry-run`. Expected: exit 0.
+- [x] **Step 4: Commit** the script: "Run four release scenarios on the fast build behind a real-build guard".
 
 ### Task 3: Verify
 
@@ -80,13 +80,23 @@ Recon diffed Tafl's suite against Muninn's at `M~1`, and Tafl's `scripts/release
 
 **Files:** none (Step 3 edits and restores the script without committing).
 
-- [ ] **Step 1: Run the suite** with the counting shim, outside the sandbox, from the checkout's root, after emptying the log:
+- [x] **Step 1: Run the suite** with the counting shim, outside the sandbox, from the checkout's root, after emptying the log:
   `PATH="$PWD/build/xcb-count:$PATH" DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer /usr/bin/time -p scripts/tests/test-release-dry-run`
   Expected: `<n> of <n> cases passed` with the same `<n>` as Task 1, exit 0; keep the `real` seconds for the PR.
-- [ ] **Step 2: Count the real builds** as in Task 1 Step 3. Expected: 1 (scenario a).
-- [ ] **Step 3: Revert check.** Drop the prefix `PATH="$fast_build:$PATH" ` from d's first `run_release` (`publish`, the call right after `git -C "$clone" push --quiet --force origin HEAD:main`) and run the suite the same way. Expected: `FAIL publish: a --fast scenario reached a real build` and a non-zero exit. No summary line follows: with no build, no tag is pushed, and `set -e` stops the suite at d's tag lookup. Restore with `git checkout -- scripts/tests/test-release-dry-run`; `git diff --exit-code` passes.
-- [ ] **Step 4: Status.** Nothing else to commit in this task; the final pre-merge commit sets this plan's Status.
+- [x] **Step 2: Count the real builds** as in Task 1 Step 3. Expected: 1 (scenario a).
+- [x] **Step 3: Revert check.** Drop the prefix `PATH="$fast_build:$PATH" ` from d's first `run_release` (`publish`: the call right after `new_scenario publish --fast` and its two git lines) and run the suite the same way. Expected: `FAIL publish: a --fast scenario reached a real build` and a non-zero exit. No summary line follows: with no build, no tag is pushed, and `set -e` stops the suite at d's tag lookup. Restore with `git checkout -- scripts/tests/test-release-dry-run`; `git diff --exit-code` passes.
+- [x] **Step 4: Status.** Nothing else to commit in this task; the final pre-merge commit sets this plan's Status.
+
+## Results (2026-12-06)
+
+| Run | Result | `real` seconds | Real builds |
+|---|---|---|---|
+| Task 1, the start point's suite | `476 of 476 cases passed`, exit 0 | 434.16 | 7 |
+| Task 3 Step 1, the ported suite | `476 of 476 cases passed`, exit 0 | 291.99 | 1 |
+| Task 3 Step 3, the revert check | `FAIL publish: a --fast scenario reached a real build`, exit 128, no summary line | — | — |
+
+Task 2: the renamed patch applied in full (35 insertions, 13 deletions, only lines that gain `--fast`, the prefix or the comment's new wording removed); the before and after diffs against Muninn list the same 30 lines; `bash -n` passes. The signing identity was usable, so no step went to the check by hand.
 
 ## Decisions made without you
 
-1. **Who reviewed this plan.** The cross-model plan review was unavailable on 2026-12-06, so an independent model review stood in and reviewed this plan cold. Reverse by running the cross-model plan review once it is available.
+1. **Who reviewed this plan.** The cross-model plan review was unavailable on 2026-12-06, so an independent model review stood in and reviewed this plan cold. It asked for changes in two rounds and approved the third. Reverse by running the cross-model plan review once it is available.
