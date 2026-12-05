@@ -30,8 +30,8 @@ Recon diffed Tafl's suite against Muninn's at `M~1`, and Tafl's `scripts/release
 - **Muninn is read-only:** read `M` with `git -C "$MUNINN" show "$M" -- <path>`; never edit, commit, check out or fetch in `$MUNINN`.
 - **Port through a file:** `git show` writes to `$TMPDIR` first, and `sed` and `git apply` run only if it succeeded.
 - **Commands:** the suite needs Xcode and a code-signing identity for the team: `scripts/release` checks for one (`has_team_identity`) in every scenario that gets past its first checks, and scenario a signs with it. Run the suite outside the agent sandbox, from the checkout's root, prefixed with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`; a failure inside the sandbox says nothing about the code or the identity.
-- **Measurement files** live in the checkout's ignored `build/` folder (`build/xcb-count/` and `build/xcb-count.log`), by absolute path: the agent sandbox and an unsandboxed shell can name different `$TMPDIR` folders, and the suite copies only commits into its scenario clones, never `build/`.
-- **An unusable identity** (spec decision 3): when `security find-identity -v -p codesigning`, run outside the sandbox, lists no valid identity for the team, Task 2 still runs and is committed, and Task 1, Task 3 Steps 1 to 3 go into the PR's check by hand, each with its exact command and expected result. When the identity is listed but signing with it fails, only `a:` cases fail: Task 1 and Task 3 then accept a run whose every failure is an `a:` case, and the PR says so.
+- **Measurement files** live in the checkout's ignored `build/` folder (`build/xcb-count/` and `build/xcb-count.log`), by absolute path: the agent sandbox and an unsandboxed shell can name different `$TMPDIR` folders, and `new_scenario` copies only tracked and not-ignored files into its scenario clones, never `build/`.
+- **An unusable identity** (spec decision 3) is read from the suite itself: Task 1's run refuses with `no valid code-signing identity for team`, or stops in scenario a on a signing error (a failed build leaves no zip, and `set -e` ends the suite at scenario a's `zipinfo` with no summary line). Then no other scenario has run, so no count and no revert check means anything: Task 2 still runs and is committed, and Task 1 and Task 3 Steps 1 to 3 go into the PR's check by hand, each with its exact command and expected result.
 - **Bash 3.2** in the test script: no `mapfile`, associative arrays, `${x,,}` or `|&`.
 - **No `CHANGELOG.md` entry:** nothing changes for users.
 - **Public repository:** no personal details or machine-specific paths in any committed file. No agent attribution in commits.
@@ -39,7 +39,7 @@ Recon diffed Tafl's suite against Muninn's at `M~1`, and Tafl's `scripts/release
 ## Review Focus
 
 1. **A `--fast` scenario reaching a real build** is caught: the guard fails the case by name (Task 3, revert check).
-2. **A call's own stub prefix wins over the guard:** `$fast_build` in the four moved scenarios and `$failing_build` in `afterpush` and others run after a `--fast` `new_scenario` (Task 3, the full run).
+2. **A call's own stub prefix wins over the guard:** `$fast_build` in the four moved scenarios and `$failing_build` in `afterpush` run after a `--fast` `new_scenario` (Task 3, the full run).
 3. **A scenario without `--fast` gets the base `PATH` back:** scenario a runs first, before any `--fast` scenario, so no run exercises the restore. It is Muninn's line verbatim, and Task 2 Step 2's exactness check is its check here.
 4. **Only scenario a builds:** the counting shim of Tasks 1 and 3 records seven real builds before and one after.
 
@@ -89,4 +89,4 @@ Recon diffed Tafl's suite against Muninn's at `M~1`, and Tafl's `scripts/release
 
 ## Decisions made without you
 
-1. **Who reviewed this plan.** The cross-model plan review was unavailable (review `xr-1796512959-841cffa5`, recorded as out of usage), so an independent model review stood in and reviewed this plan cold. Reverse by running the cross-model plan review once it is available.
+1. **Who reviewed this plan.** The cross-model plan review was unavailable on 2026-12-06, so an independent model review stood in and reviewed this plan cold. Reverse by running the cross-model plan review once it is available.
