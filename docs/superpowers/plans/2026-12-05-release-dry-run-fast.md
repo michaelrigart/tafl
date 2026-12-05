@@ -1,6 +1,6 @@
 # One Real Build in the Release Dry-Run Suite (Tafl Port) Implementation Plan
 
-**Status:** Implemented — PR #5. Completed: do not run it again.
+**Status:** Implemented — [PR #5](https://github.com/michaelrigart/tafl/pull/5). Completed: do not run it again.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -40,7 +40,7 @@ Recon diffed Tafl's suite against Muninn's at `M~1`, and Tafl's `scripts/release
 
 1. **A `--fast` scenario reaching a real build** is caught: the guard fails the case by name (Task 3, revert check).
 2. **A call's own stub prefix wins over the guard:** `$fast_build` in the four moved scenarios and `$failing_build` in `afterpush` run after a `--fast` `new_scenario` (Task 3, the full run).
-3. **A scenario without `--fast` gets the base `PATH` back:** scenario a runs first, before any `--fast` scenario, so no run exercises the restore. It is Muninn's line verbatim, and Task 2 Step 2's exactness check is its check here.
+3. **A scenario without `--fast` gets the base `PATH` back:** the restore runs in every scenario without `--fast` that follows a `--fast` one (`checks` after `dry-scope`, `xcode` after `branch-exists`, the `land-*` and `untagged-*` scenarios), but each of them stops before the build or puts its own failing stub first, so no result depends on it. It is Muninn's line verbatim, and Task 2 Step 2's exactness check is its check here.
 4. **Only scenario a builds:** the counting shim of Tasks 1 and 3 records seven real builds before and one after.
 
 ---
