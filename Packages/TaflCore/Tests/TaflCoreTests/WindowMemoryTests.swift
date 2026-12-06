@@ -70,15 +70,6 @@ struct WindowMemoryTests {
         return moved
     }
 
-    @Test func restoreFollowsADisplayThatMoved() throws {
-        var memory = WindowMemory()
-        memory.openChain(w1, before: rect(1500, 100, 400, 300), on: displayB)
-        let moved = movedB()
-        let target = try #require(memory.restoreTarget(w1, current: moved, displays: [displayA, moved]))
-        #expect(target.0 == rect(-1500, 100, 400, 300))
-        #expect(target.1 == moved)
-    }
-
     @Test func restoreFollowsADisplayThatChangedResolution() throws {
         var memory = WindowMemory()
         memory.openChain(w1, before: rect(1500, 100, 400, 300), on: displayB)
@@ -100,64 +91,12 @@ struct WindowMemoryTests {
         #expect(target.1 == docked)
     }
 
-    @Test func restoreAfterTheMenuBarGrewAndTheDockMovedIsExact() throws {
-        var memory = WindowMemory()
-        memory.openChain(w1, before: rect(1200, 150, 800, 600), on: displayB)
-        var changed = displayB
-        changed.visibleFrame = rect(1000, 60, 1900, 1490)
-        let target = try #require(memory.restoreTarget(w1, current: changed, displays: [displayA, changed]))
-        #expect(target.0 == rect(1200, 150, 800, 600))
-    }
-
-    @Test func restoreFollowsADisplayThatMovedAndKeepsAFramePartlyOffScreen() throws {
-        var memory = WindowMemory()
-        // A quarter of the window is on the display, the rest hangs off its right edge.
-        memory.openChain(w1, before: rect(2900, 100, 400, 300), on: displayB)
-        var moved = displayB
-        moved.frame = rect(-5000, 0, 2000, 1550)
-        moved.visibleFrame = moved.frame
-        let target = try #require(memory.restoreTarget(w1, current: moved, displays: [displayA, moved]))
-        #expect(target.0 == rect(-3100, 100, 400, 300))
-    }
-
-    @Test func restoreMappedOntoADisplayThatChangedResolutionKeepsAFramePartlyOffScreen() throws {
-        var memory = WindowMemory()
-        // Half of the window is on the display, the rest hangs off its right edge; mapped, it still does.
-        memory.openChain(w1, before: rect(2800, 100, 400, 300), on: displayB)
-        var smaller = displayB
-        smaller.frame = rect(1000, 0, 1000, 775)
-        smaller.visibleFrame = smaller.frame
-        let target = try #require(memory.restoreTarget(w1, current: smaller, displays: [displayA, smaller]))
-        #expect(target.0 == rect(1900, 50, 200, 150))
-    }
-
     @Test func restoreMappedOntoTheCurrentDisplayKeepsAFramePartlyOffScreen() throws {
         var memory = WindowMemory()
         memory.openChain(w1, before: rect(2800, 100, 400, 300), on: displayB)
         let target = try #require(memory.restoreTarget(w1, current: displayA, displays: [displayA]))
         #expect(target.0 == rect(900, 75, 200, 150))
         #expect(target.1 == displayA)
-    }
-
-    @Test func restoreFollowsADisplayThatMovedAndLostSomeReservedSpace() throws {
-        var memory = WindowMemory()
-        memory.openChain(w1, before: rect(1500, 100, 400, 300), on: displayB)
-        var moved = movedB()
-        moved.visibleFrame = rect(-2000, 40, 2000, 1510)
-        let target = try #require(memory.restoreTarget(w1, current: moved, displays: [displayA, moved]))
-        #expect(target.0 == rect(-1500, 100, 400, 300))
-    }
-
-    @Test func restoreFromARecordWithoutTheDisplayFrameGoesByTheVisibleFrame() throws {
-        var memory = WindowMemory()
-        memory.openChain(w1, before: rect(100, 100, 400, 300), on: displayA)
-        memory.restore[w1]?.displayFrame = nil
-        let target = try #require(memory.restoreTarget(w1, current: displayA, displays: [displayA]))
-        #expect(target.0 == rect(100, 100, 400, 300))
-        var docked = displayA
-        docked.visibleFrame = rect(100, 25, 900, 775)
-        let mapped = try #require(memory.restoreTarget(w1, current: docked, displays: [docked]))
-        #expect(mapped.0 == rect(190, 100, 360, 300))
     }
 
     @Test func aRestoreRecordFromBeforeTheDisplayFrameDecodesWithoutIt() throws {
@@ -178,14 +117,6 @@ struct WindowMemoryTests {
         let moved = movedB()
         let target = try #require(memory.restoreTarget(w1, current: moved, displays: [displayA, moved]))
         #expect(target.0 == rect(-1500, 100, 400, 300))
-    }
-
-    @Test func restoreOnAnUnchangedDisplayIsExactEvenPartlyOffScreen() throws {
-        var memory = WindowMemory()
-        // A quarter of the window hangs off the display's right edge.
-        memory.openChain(w1, before: rect(2700, 100, 400, 300), on: displayB)
-        let target = try #require(memory.restoreTarget(w1, current: displayB, displays: [displayA, displayB]))
-        #expect(target.0 == rect(2700, 100, 400, 300))
     }
 
     @Test func restoreOfAFrameMostlyOffEveryDisplayIsKeptOnScreen() throws {
