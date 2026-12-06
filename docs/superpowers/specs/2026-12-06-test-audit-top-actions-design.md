@@ -1,7 +1,7 @@
 # Acting on the test audit — design
 
 **Date:** 2026-12-06
-**Status:** In progress
+**Status:** Implemented — [PR #6](https://github.com/michaelrigart/tafl/pull/6)
 **Sign-off:** Michael, 2026-12-06: "looks good, I follow your recommendations" (the `MemoryStore` bump path stays out of scope)
 **Size:** about 40 lines of non-test code: `StarterFile.create` (about 15) in
 `Packages/TaflCore/Sources/TaflCore/Settings/StarterFile.swift`, its call in
