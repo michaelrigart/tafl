@@ -77,8 +77,12 @@ points at Xcode, and don't change `xcode-select`.
 - While Tafl runs, a zero-length `config.toml` is read as a save in progress and ignored (an
   editor may truncate the file before it writes). To return to the built-in defaults, delete
   the file; an empty file at launch does mean defaults.
-- A memory change an older reader can't decode (for example a new `Action` or
-  `NamedPlacement` case) must bump `WindowMemory.fileVersion`.
+- A memory change an older reader can't decode (a new or renamed `Action` or `NamedPlacement`
+  case, a removed or renamed key it requires, a changed type or encoding) must bump
+  `WindowMemory.fileVersion`. A bump first needs `MemoryStore` to read or move aside the version
+  before: today it refuses it, and Tafl then stops saving window memory. A new key is decoded only
+  if present and needs no bump. `MemoryStoreTests.theFileFormatIsPinnedToItsVersion` fails on any
+  change to the file's keys, their JSON types or the stored case names.
 - A bare `log` is a zsh builtin. Use `/usr/bin/log`; the subsystem is
   `com.michaelrigart.tafl`.
 - Never write `com.apple.WindowManager` or the user's config file
