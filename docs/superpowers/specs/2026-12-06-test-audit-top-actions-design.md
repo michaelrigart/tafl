@@ -65,8 +65,9 @@ deleted (3). The rest is tests, about 250 lines added and 300 removed.
 ## Decisions made without you
 
 1. **The spec review.** Codex's spec review (xreview `xr-1796520004-0cda0e8b`) ended unavailable:
-   Codex is out of usage. `sp-architect` reviewed the spec in its place, cold. To reverse: rerun
-   the spec review with Codex after 2026-12-10 and act on its findings as a spec change.
+   Codex is out of usage. `sp-architect` reviewed the spec in its place, cold, and approved it in
+   round 2 after its round-1 findings were fixed. To reverse: rerun the spec review with Codex
+   after 2026-12-10 and act on its findings as a spec change.
 
 ## Background
 
@@ -134,14 +135,16 @@ handles. It pins, beside `WindowMemory.fileVersion == 1`:
 
 - the raw values of `Action.allCases` and of `NamedPlacement.allCases`;
 - every key path in the saved JSON, with arrays collapsed to one element, each with its JSON type
-  (object, array, string, number or bool).
+  (object, array, string, number or bool). The file is read into a small JSON value type that
+  decodes a bool before a number, because `JSONSerialization`'s `as?` casts let `1` pass as a bool
+  and `true` as a number.
 
 Its failure message says what the change needs:
 
 - A new key is decoded only if present (as `displayFrame`, `recorded` and `savedAt` are), so files
   written before it still load; it needs no bump, only the list.
-- A new or renamed case, a removed or renamed key, or a changed type or encoding is a change an
-  older Tafl can't decode, and the rule says to bump `fileVersion`. A bump first needs
+- A new or renamed case, a removed or renamed key that an older Tafl requires, or a changed type
+  or encoding is a change an older Tafl can't decode, and the rule says to bump `fileVersion`. A bump first needs
   `MemoryStore` to read or move aside the version before: today it refuses it, and Tafl then stops
   saving window memory.
 
@@ -209,7 +212,7 @@ against stand-ins that exit 0, exit 1 and end on SIGABRT.
   `DisplayChangeRulesTests`, `ConfigParserTests`, `FailureKindTests`, `TaflClockTests`,
   `WindowEngineTests`.
 - Revert checks: removing `.withoutOverwriting` fails each refusal test; renaming an `Action` raw
-  value, renaming a key and changing the date encoding each fail the memory-format test; breaking
+  value, renaming a key and switching the date encoding to `.iso8601` each fail the memory-format test; breaking
   a branch of `carried` fails its table; removing either `keptOnScreen` call fails its kept pull
   test; a category that includes the app name fails `FailureKindTests`; the CI script fails on the
   SIGABRT stand-in.
