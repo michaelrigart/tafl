@@ -14,7 +14,7 @@
 
 ## Global Constraints
 
-- **Commands.** Run every `swift test` outside the agent sandbox (SwiftPM's nested `sandbox-exec` fails inside it), prefixed with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`. A focused run is `swift test --package-path Packages/TaflCore --filter <SuiteOrTest>`. Run `scripts/lint-tests` after any test edit. Never run the full suite; the controller does.
+- **Commands.** Run every `swift test` outside the agent sandbox (SwiftPM's nested `sandbox-exec` fails inside it), prefixed with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`. A focused run is `swift test --package-path Packages/TaflCore --filter <SuiteOrTest>`; filter by a suite type or a test function's name (many files hold top-level `@Test` functions with no suite of the file's name), and check that the run reports a non-zero test count. Run `scripts/lint-tests` after any test edit. Never run the full suite; the controller does.
 - **TaflCore** imports only Foundation, Synchronization and TOMLDecoder.
 - **Tests wait only through TaflTestSupport** (`AGENTS.md`); `scripts/lint-tests` checks it.
 - **Style.** Swift Testing (`import Testing`, `@Test`), names that read as a sentence, as in the neighbouring tests. No explanatory comments beyond what the file already does.
@@ -85,7 +85,7 @@ Batch 1: Tasks 1 and 2 (disjoint files; Task 2 runs no Swift). Then Tasks 3, 4 a
 ```
 
 - [ ] **Step 2: Check the script by hand.** In `$TMPDIR`, make three executable stand-ins: one `exit 0`, one `exit 1`, one `kill -ABRT $$`. Extract the step's `run` block from `ci.yml` (not a retyped copy), replace the binary path with each stand-in's path, and run it with `bash -e`. Expect exit statuses 0, 0 and 1, and the "instead of starting" line only for the third. Report the three statuses.
-- [ ] **Step 3:** Check the YAML parses: `/usr/bin/python3 -c 'import sys,yaml'` may be missing; if so, use `ruby -ryaml -e 'YAML.load_file(".github/workflows/ci.yml")'` or `mise exec -- ...`; report which ran.
+- [ ] **Step 3:** `mise exec -- actionlint .github/workflows/ci.yml` passes (the repository pins actionlint in `mise.toml`).
 
 ### Task 3: Pin the memory file's format to its version
 
@@ -102,7 +102,8 @@ Batch 1: Tasks 1 and 2 (disjoint files; Task 2 runs no Swift). Then Tasks 3, 4 a
   - Decode the bytes with `JSONDecoder` into a private `JSONValue` enum (`object([String: JSONValue])`, `array([JSONValue])`, `string`, `number(Double)`, `bool`, `null`) whose `init(from:)` uses a single-value container and tries `Bool` before `Double`, then `String`, then `[JSONValue]`, then `[String: JSONValue]`, then `decodeNil`. (`JSONSerialization` with `as?` casts lets `1` pass as a bool.)
   - Walk it into a `Set<String>` of `"<path>: <type>"`, where a path joins keys with `.` and writes an array as `[]` (so `placed[].record.action: string`), every element of an array contributes (a union), and the root is `""`. Types: `object`, `array`, `string`, `number`, `bool`.
   - Every optional property of the Codable types `WindowMemory.swift` defines (`PlacedRecord`, `RestoreRecord`, `StoredFrame`, `RecordedFrame`) and the memory's own optional keys must appear in the set at least once. If one is missing, set it on the local copy of the memory in this test (never edit `sampleMemory()`).
-  - Compare against a set literal of today's paths and types, with the message below as the `#expect` comment.
+  - Compare against a set literal of today's paths and types.
+  - Declare the message once as `let message: Comment = "..."` (typed `Comment`: a `String` variable does not convert) and pass it to all four `#expect`s: `fileVersion`, both raw-value sets and the paths. The likeliest change is a new `Action` case, and its failure must carry the guidance too.
   - Message (one string): "The memory file's format changed. A new key must be decoded only if present, so older files still load; then update this list, with no bump. A new or renamed Action or NamedPlacement case, a removed or renamed key an older Tafl requires, or a changed type or encoding can't be decoded by an older Tafl: bump WindowMemory.fileVersion. A bump first needs MemoryStore to read or move aside the version before, because today it refuses it and Tafl then stops saving window memory."
 - [ ] **Step 2:** Fill the expected literals by running the test once and copying what it reports, then read every line of the list against the Codable types in `WindowMemory.swift` and `Display`'s, so the list is checked, not only copied. Run `--filter MemoryStoreTests`; all pass.
 - [ ] **Step 3: Revert checks**, each restored:
@@ -117,7 +118,7 @@ Batch 1: Tasks 1 and 2 (disjoint files; Task 2 runs no Swift). Then Tasks 3, 4 a
   `WindowMemory.fileVersion`. A bump first needs `MemoryStore` to read or move aside the version
   before: today it refuses it, and Tafl then stops saving window memory. A new key is decoded only
   if present and needs no bump. `MemoryStoreTests.theFileFormatIsPinnedToItsVersion` fails on any
-  change to the format.
+  change to the file's keys, their JSON types or the stored case names.
 ```
 
 - [ ] **Step 5:** `scripts/lint-tests` passes.
@@ -143,7 +144,7 @@ Batch 1: Tasks 1 and 2 (disjoint files; Task 2 runs no Swift). Then Tasks 3, 4 a
   9. partly off a resized display: `2800,100,400,300`; B's; B's; frame and visible `1000,0,1000,775` → `1900,50,200,150`
   10. no recorded display frame, visible frame unchanged: `100,100,400,300`; nil; `v`; `A` → `100,100,400,300`
   11. no recorded display frame, the Dock appeared: `100,100,400,300`; nil; `v`; A with visible `100,25,900,775` → `190,100,360,300`
-- [ ] **Step 2:** `--filter DisplayTransferTests` passes.
+- [ ] **Step 2: Pin the quarter threshold.** Two of the copies deleted below are the only tests of a frame exactly a quarter on screen. Add to `aFrameWithLessThanAQuarterOnScreenIsPulledOn`: `#expect(DisplayTransfer.keptOnScreen(rect(900, 100, 400, 300), on: only, among: [only]) == rect(900, 100, 400, 300))` (100 of its 400 points on `v`). `--filter DisplayTransferTests` passes.
 - [ ] **Step 3: Delete the copies**, and only these:
   - `WindowMemoryTests`: `restoreFollowsADisplayThatMoved`, `restoreAfterTheMenuBarGrewAndTheDockMovedIsExact`, `restoreFollowsADisplayThatMovedAndKeepsAFramePartlyOffScreen`, `restoreMappedOntoADisplayThatChangedResolutionKeepsAFramePartlyOffScreen`, `restoreFollowsADisplayThatMovedAndLostSomeReservedSpace`, `restoreFromARecordWithoutTheDisplayFrameGoesByTheVisibleFrame`, `restoreOnAnUnchangedDisplayIsExactEvenPartlyOffScreen`.
   - `DisplayChangeRulesTests`: `aRememberedFrameFollowsADisplayThatMovedAndStaysPartlyOffScreen`, `aRememberedFrameMappedForAChangedResolutionStaysPartlyOffScreen`.
@@ -153,7 +154,8 @@ Batch 1: Tasks 1 and 2 (disjoint files; Task 2 runs no Swift). Then Tasks 3, 4 a
 - [ ] **Step 5: Revert checks**, each restored:
   - in `DisplayTransfer.carried`, make the same-size branch return `frame` untranslated: the table fails (rows 4, 5, 8);
   - remove the `keptOnScreen` call in `WindowMemory.restoreTarget` (return `(frame, target)`): `restoreOfAFrameMostlyOffEveryDisplayIsKeptOnScreen` fails;
-  - in `DisplayChangeRules`, use `frame` instead of `kept`: `aRememberedFrameMostlyOffTheDisplayIsKeptOnScreen` fails.
+  - in `DisplayChangeRules`, use `frame` instead of `kept`: `aRememberedFrameMostlyOffTheDisplayIsKeptOnScreen` fails;
+  - in `DisplayTransfer.keptOnScreen`, change `onScreen >= area * minimumOnScreen` to `>`: the quarter case fails (x becomes 600).
 - [ ] **Step 6:** `scripts/lint-tests` passes.
 
 ### Task 5: The small cleanups
@@ -212,7 +214,7 @@ struct FailureKindTests {
 }
 ```
 
-- [ ] **Step 6:** Run `--filter "ConfigParserTests|FakePlatformTests|FailureKindTests|WindowEngineTests"` and `--filter systemClockMeasuresFromCreation`; all pass. `scripts/lint-tests` passes.
+- [ ] **Step 6:** Run `--filter "ConfigParserTests|FailureKindTests|aQuitAppIsForgotten|systemClockMeasuresFromCreation"`; all pass, with a non-zero count that includes `aQuitAppIsForgotten` and `systemClockMeasuresFromCreation`. `scripts/lint-tests` passes.
 
 ---
 
@@ -224,3 +226,7 @@ struct FailureKindTests {
 - [ ] `scripts/verify-app` on the Release app; `scripts/tests/test-verify-app <Release> <Debug>`.
 - [ ] The CI step's script against the real Release binary: status 0 or 1.
 - [ ] `change-facts main...test/audit-top-actions`; compare with the spec's size.
+
+## Controller: after the pull request opens
+
+- [ ] CI is green on the pull request (done-when 7), and the "Start the built app" step on the `xcode-27` runner exited 0 or 1 (spec Decision 3 if not).
