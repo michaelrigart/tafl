@@ -101,6 +101,55 @@ struct StarterFileTests {
         }
         #expect(KeyTranslator.chord(for: shortcut, table: table) == .success(DefaultShortcuts.chords[.larger]!))
     }
+
+    private func inTemporaryDirectory(_ body: (URL) throws -> Void) throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try body(directory)
+    }
+
+    @Test func createRefusesAnExistingFileAndLeavesItAsItWas() throws {
+        try inTemporaryDirectory { directory in
+            let file = directory.appendingPathComponent("config.toml")
+            let existing = Data("existing".utf8)
+            try existing.write(to: file)
+            #expect(throws: (any Error).self) { try StarterFile.create(at: file, table: .usANSI) }
+            #expect(try Data(contentsOf: file) == existing)
+        }
+    }
+
+    @Test func createRefusesASymlinkToAFileAndLeavesBothAsTheyWere() throws {
+        try inTemporaryDirectory { directory in
+            let target = directory.appendingPathComponent("dotfiles.toml")
+            let link = directory.appendingPathComponent("config.toml")
+            let known = Data("known".utf8)
+            try known.write(to: target)
+            try FileManager.default.createSymbolicLink(atPath: link.path, withDestinationPath: target.path)
+            #expect(throws: (any Error).self) { try StarterFile.create(at: link, table: .usANSI) }
+            #expect(try FileManager.default.destinationOfSymbolicLink(atPath: link.path) == target.path)
+            #expect(try Data(contentsOf: target) == known)
+        }
+    }
+
+    @Test func createRefusesADanglingSymlinkAndCreatesNothingAtItsDestination() throws {
+        try inTemporaryDirectory { directory in
+            let missing = directory.appendingPathComponent("missing.toml")
+            let link = directory.appendingPathComponent("config.toml")
+            try FileManager.default.createSymbolicLink(atPath: link.path, withDestinationPath: missing.path)
+            #expect(throws: (any Error).self) { try StarterFile.create(at: link, table: .usANSI) }
+            #expect(try FileManager.default.destinationOfSymbolicLink(atPath: link.path) == missing.path)
+            #expect(!FileManager.default.fileExists(atPath: missing.path))
+        }
+    }
+
+    @Test func createMakesAMissingDirectoryAndWritesTheStarterText() throws {
+        try inTemporaryDirectory { directory in
+            let file = directory.appendingPathComponent("a/b/config.toml")
+            try StarterFile.create(at: file, table: .usANSI)
+            #expect(try String(contentsOf: file, encoding: .utf8) == StarterFile.text(table: .usANSI))
+        }
+    }
 }
 
 extension Result {

@@ -1372,15 +1372,19 @@ private func temporaryStore() -> (MemoryStore, URL) {
     if case .loaded = store.load() {} else { Issue.record("Expected stop to save the memory") }
 }
 
-@Test func aQuitAppIsForgotten() async {
+@Test(.timeLimit(.minutes(1))) func aQuitAppIsForgotten() async {
     let rig = await Rig(windows: [window(1, frame: start)])
     await rig.engine.start(config: config())
-    await rig.engine.perform(.leftHalf)
+    await rig.engine.perform(.rightHalf)
+    #expect(await rig.isTouched())
+    #expect(await !rig.engine.memory.read().placed.isEmpty)
     await rig.emit(.appQuit(pid: 100))
     await rig.quiescent()
     let after = await rig.engine.memory.read()
     #expect(after.placed.isEmpty)
     #expect(after.lastKnown.isEmpty)
+    #expect(await !rig.engine.owner.knows(handle))
+    #expect(await !rig.isTouched())
 }
 
 // MARK: Memory across launches
@@ -1691,17 +1695,6 @@ private let strayA2 = rect(250, 275, 200, 150)
     let after = await rig.engine.memory.read()
     #expect(after.lastKnown.isEmpty)
     #expect(await !rig.engine.owner.knows(handle))
-}
-
-@Test(.timeLimit(.minutes(1))) func aQuitAppIsForgottenByTheOwner() async {
-    let rig = await Rig(windows: [window(1, frame: start)])
-    await rig.engine.start(config: config())
-    await rig.engine.perform(.rightHalf)
-    #expect(await rig.isTouched())
-    await rig.emit(.appQuit(pid: 100))
-    await rig.quiescent()
-    #expect(await !rig.engine.owner.knows(handle))
-    #expect(await !rig.isTouched())
 }
 
 @Test func aWindowMovedWhileItWasPlacedIsNotPlacedAgainByATitleChange() async {

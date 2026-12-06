@@ -226,3 +226,252 @@ final class MemoryStoreTests {
         #expect(store.load() == .loaded(expected))
     }
 }
+
+private enum JSONValue: Decodable {
+    case object([String: JSONValue])
+    case array([JSONValue])
+    case string(String)
+    case number(Double)
+    case bool(Bool)
+    case null
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if let value = try? container.decode(Bool.self) {
+            self = .bool(value)
+        } else if let value = try? container.decode(Double.self) {
+            self = .number(value)
+        } else if let value = try? container.decode(String.self) {
+            self = .string(value)
+        } else if let value = try? container.decode([JSONValue].self) {
+            self = .array(value)
+        } else if let value = try? container.decode([String: JSONValue].self) {
+            self = .object(value)
+        } else if container.decodeNil() {
+            self = .null
+        } else {
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "not JSON")
+        }
+    }
+
+    var typeName: String {
+        switch self {
+        case .object: "object"
+        case .array: "array"
+        case .string: "string"
+        case .number: "number"
+        case .bool: "bool"
+        case .null: "null"
+        }
+    }
+
+    func collectPaths(at path: String, into paths: inout Set<String>) {
+        paths.insert("\(path): \(typeName)")
+        switch self {
+        case .object(let members):
+            for (key, value) in members { value.collectPaths(at: path.isEmpty ? key : "\(path).\(key)", into: &paths) }
+        case .array(let elements):
+            for element in elements { element.collectPaths(at: "\(path)[]", into: &paths) }
+        default:
+            break
+        }
+    }
+}
+
+extension MemoryStoreTests {
+    /// The file's keys, JSON types and stored case names are what an older Tafl must decode.
+    @Test func theFileFormatIsPinnedToItsVersion() throws {
+        let message: Comment = """
+            The memory file's format changed. A new key must be decoded only if present, so older files \
+            still load; then update this list, with no bump. A new or renamed Action or NamedPlacement \
+            case, a removed or renamed key an older Tafl requires, or a changed type or encoding can't be \
+            decoded by an older Tafl: bump WindowMemory.fileVersion. A bump first needs MemoryStore to \
+            read or move aside the version before, because today it refuses it and Tafl then stops saving \
+            window memory.
+            """
+        #expect(WindowMemory.fileVersion == 1, message)
+        let actions: Set<String> = [
+            "bottom-half",
+            "bottom-left",
+            "bottom-right",
+            "center",
+            "center-third",
+            "center-two-thirds",
+            "display-down",
+            "display-left",
+            "display-right",
+            "display-under-pointer",
+            "display-up",
+            "first-third",
+            "first-two-thirds",
+            "larger",
+            "last-third",
+            "last-two-thirds",
+            "left-half",
+            "maximize",
+            "maximize-height",
+            "restore",
+            "right-half",
+            "smaller",
+            "top-half",
+            "top-left",
+            "top-right",
+        ]
+        #expect(Set(Action.allCases.map(\.rawValue)) == actions, message)
+        let placements: Set<String> = [
+            "bottom-half",
+            "bottom-left",
+            "bottom-right",
+            "center-third",
+            "center-two-thirds",
+            "first-third",
+            "first-two-thirds",
+            "last-third",
+            "last-two-thirds",
+            "left-half",
+            "maximize",
+            "right-half",
+            "top-half",
+            "top-left",
+            "top-right",
+        ]
+        #expect(Set(NamedPlacement.allCases.map(\.rawValue)) == placements, message)
+
+        try MemoryStore(fileURL: file).save(sampleMemory())
+        let root = try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: file))
+        var paths: Set<String> = []
+        root.collectPaths(at: "", into: &paths)
+        let expectedPaths: Set<String> = [
+            ": object",
+            "activeLayout: string",
+            "lastDisplays: array",
+            "lastDisplays[].frame.origin.x: number",
+            "lastDisplays[].frame.origin.y: number",
+            "lastDisplays[].frame.origin: object",
+            "lastDisplays[].frame.size.height: number",
+            "lastDisplays[].frame.size.width: number",
+            "lastDisplays[].frame.size: object",
+            "lastDisplays[].frame: object",
+            "lastDisplays[].identity.model: number",
+            "lastDisplays[].identity.name: string",
+            "lastDisplays[].identity.serial: number",
+            "lastDisplays[].identity.vendor: number",
+            "lastDisplays[].identity: object",
+            "lastDisplays[].visibleFrame.origin.x: number",
+            "lastDisplays[].visibleFrame.origin.y: number",
+            "lastDisplays[].visibleFrame.origin: object",
+            "lastDisplays[].visibleFrame.size.height: number",
+            "lastDisplays[].visibleFrame.size.width: number",
+            "lastDisplays[].visibleFrame.size: object",
+            "lastDisplays[].visibleFrame: object",
+            "lastDisplays[]: object",
+            "lastKnown: array",
+            "lastKnown[].displays: array",
+            "lastKnown[].displays[].model: number",
+            "lastKnown[].displays[].name: string",
+            "lastKnown[].displays[].serial: number",
+            "lastKnown[].displays[].vendor: number",
+            "lastKnown[].displays[]: object",
+            "lastKnown[].frames: array",
+            "lastKnown[].frames[].frame.display.model: number",
+            "lastKnown[].frames[].frame.display.name: string",
+            "lastKnown[].frames[].frame.display.serial: number",
+            "lastKnown[].frames[].frame.display.vendor: number",
+            "lastKnown[].frames[].frame.display: object",
+            "lastKnown[].frames[].frame.recorded.displayFrame.origin.x: number",
+            "lastKnown[].frames[].frame.recorded.displayFrame.origin.y: number",
+            "lastKnown[].frames[].frame.recorded.displayFrame.origin: object",
+            "lastKnown[].frames[].frame.recorded.displayFrame.size.height: number",
+            "lastKnown[].frames[].frame.recorded.displayFrame.size.width: number",
+            "lastKnown[].frames[].frame.recorded.displayFrame.size: object",
+            "lastKnown[].frames[].frame.recorded.displayFrame: object",
+            "lastKnown[].frames[].frame.recorded.frame.origin.x: number",
+            "lastKnown[].frames[].frame.recorded.frame.origin.y: number",
+            "lastKnown[].frames[].frame.recorded.frame.origin: object",
+            "lastKnown[].frames[].frame.recorded.frame.size.height: number",
+            "lastKnown[].frames[].frame.recorded.frame.size.width: number",
+            "lastKnown[].frames[].frame.recorded.frame.size: object",
+            "lastKnown[].frames[].frame.recorded.frame: object",
+            "lastKnown[].frames[].frame.recorded.visibleFrame.origin.x: number",
+            "lastKnown[].frames[].frame.recorded.visibleFrame.origin.y: number",
+            "lastKnown[].frames[].frame.recorded.visibleFrame.origin: object",
+            "lastKnown[].frames[].frame.recorded.visibleFrame.size.height: number",
+            "lastKnown[].frames[].frame.recorded.visibleFrame.size.width: number",
+            "lastKnown[].frames[].frame.recorded.visibleFrame.size: object",
+            "lastKnown[].frames[].frame.recorded.visibleFrame: object",
+            "lastKnown[].frames[].frame.recorded: object",
+            "lastKnown[].frames[].frame.relative.height: number",
+            "lastKnown[].frames[].frame.relative.width: number",
+            "lastKnown[].frames[].frame.relative.x: number",
+            "lastKnown[].frames[].frame.relative.y: number",
+            "lastKnown[].frames[].frame.relative: object",
+            "lastKnown[].frames[].frame: object",
+            "lastKnown[].frames[].window.isStable: bool",
+            "lastKnown[].frames[].window.pid: number",
+            "lastKnown[].frames[].window.windowID: number",
+            "lastKnown[].frames[].window: object",
+            "lastKnown[].frames[]: object",
+            "lastKnown[]: object",
+            "placed: array",
+            "placed[].record.achieved.origin.x: number",
+            "placed[].record.achieved.origin.y: number",
+            "placed[].record.achieved.origin: object",
+            "placed[].record.achieved.size.height: number",
+            "placed[].record.achieved.size.width: number",
+            "placed[].record.achieved.size: object",
+            "placed[].record.achieved: object",
+            "placed[].record.action: string",
+            "placed[].record.cycleStep: number",
+            "placed[].record.display.model: number",
+            "placed[].record.display.name: string",
+            "placed[].record.display.serial: number",
+            "placed[].record.display.vendor: number",
+            "placed[].record.display: object",
+            "placed[].record.layout: string",
+            "placed[].record.placement: string",
+            "placed[].record: object",
+            "placed[].window.isStable: bool",
+            "placed[].window.pid: number",
+            "placed[].window.windowID: number",
+            "placed[].window: object",
+            "placed[]: object",
+            "restore: array",
+            "restore[].record.chainOpen: bool",
+            "restore[].record.display.model: number",
+            "restore[].record.display.name: string",
+            "restore[].record.display.serial: number",
+            "restore[].record.display.vendor: number",
+            "restore[].record.display: object",
+            "restore[].record.displayFrame.origin.x: number",
+            "restore[].record.displayFrame.origin.y: number",
+            "restore[].record.displayFrame.origin: object",
+            "restore[].record.displayFrame.size.height: number",
+            "restore[].record.displayFrame.size.width: number",
+            "restore[].record.displayFrame.size: object",
+            "restore[].record.displayFrame: object",
+            "restore[].record.frame.origin.x: number",
+            "restore[].record.frame.origin.y: number",
+            "restore[].record.frame.origin: object",
+            "restore[].record.frame.size.height: number",
+            "restore[].record.frame.size.width: number",
+            "restore[].record.frame.size: object",
+            "restore[].record.frame: object",
+            "restore[].record.visibleFrame.origin.x: number",
+            "restore[].record.visibleFrame.origin.y: number",
+            "restore[].record.visibleFrame.origin: object",
+            "restore[].record.visibleFrame.size.height: number",
+            "restore[].record.visibleFrame.size.width: number",
+            "restore[].record.visibleFrame.size: object",
+            "restore[].record.visibleFrame: object",
+            "restore[].record: object",
+            "restore[].window.isStable: bool",
+            "restore[].window.pid: number",
+            "restore[].window.windowID: number",
+            "restore[].window: object",
+            "restore[]: object",
+            "savedAt: number",
+            "version: number",
+        ]
+        #expect(paths == expectedPaths, message)
+    }
+}

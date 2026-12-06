@@ -37,6 +37,12 @@ jobs:
         run: xcodebuild -project Tafl.xcodeproj -scheme Tafl -configuration Release -derivedDataPath build/dd.noindex CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= -quiet build
       - name: Verify the app
         run: scripts/verify-app build/dd.noindex/Build/Products/Release/Tafl.app
+      - name: Start the built app
+        timeout-minutes: 1
+        run: |
+          status=0
+          build/dd.noindex/Build/Products/Release/Tafl.app/Contents/MacOS/Tafl -TaflCheckAccessibility || status=$?
+          if [ "$status" -gt 1 ]; then echo "Tafl exited with status $status instead of starting"; exit 1; fi
       - name: Build Debug, signed ad hoc
         run: xcodebuild -project Tafl.xcodeproj -scheme Tafl -configuration Debug -derivedDataPath build/dd.noindex CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= -quiet build
       - name: Test the verifier

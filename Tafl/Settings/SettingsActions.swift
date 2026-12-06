@@ -41,14 +41,12 @@ final class SettingsActions {
         NSWorkspace.shared.activateFileViewerSelecting([configURL])
     }
 
-    /// Writes only where nothing exists: `.withoutOverwriting` refuses an existing file, a link
-    /// included, even if one appeared since Settings last looked.
+    /// Writes only where nothing exists: `StarterFile.create` refuses an existing file or link, even
+    /// if one appeared since Settings last looked.
     func createStarterFile() {
         model.starterFileError = nil
         do {
-            try FileManager.default.createDirectory(
-                at: configURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try Data(StarterFile.text(table: table()).utf8).write(to: configURL, options: .withoutOverwriting)
+            try StarterFile.create(at: configURL, table: table())
             Log.config.notice("Starter file created")
             // Reading it now updates Overview at once; the watcher would do it a moment later.
             onStarterFileCreated()

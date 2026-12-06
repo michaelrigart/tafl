@@ -2,6 +2,15 @@ import Foundation
 
 /// The file Create Starter File writes: every setting at its default, commented out.
 public enum StarterFile {
+    /// Writes the starter file at `url`, creating its directory. `.withoutOverwriting` refuses
+    /// anything already at `url`, a symbolic link included, dangling or not, at the moment of the
+    /// write.
+    public static func create(at url: URL, table: KeyboardLayoutTable) throws {
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(text(table: table).utf8).write(to: url, options: .withoutOverwriting)
+    }
+
     public static func text(table: KeyboardLayoutTable) -> String {
         let defaults = Config.defaults
         var lines = [
