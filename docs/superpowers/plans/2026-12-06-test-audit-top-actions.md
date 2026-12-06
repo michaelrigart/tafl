@@ -1,6 +1,6 @@
 # Acting on the Test Audit Implementation Plan
 
-**Status:** In progress
+**Status:** In progress. Codex was out of usage at the plan checkpoint (xreview `xr-1796580027-9563b702`); `sp-architect` approved the plan in its place in round 2.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
