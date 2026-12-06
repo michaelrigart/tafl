@@ -46,21 +46,26 @@ deleted (3). The rest is tests, about 250 lines added and 350 removed.
 - **Dependencies.** None.
 - **Pre-authorised actions.** None.
 - **Decisions I expect to make without you.**
-  1. If Foundation's `.withoutOverwriting` follows a dangling symlink, which the test will show,
-     `StarterFile.create` writes through `open(2)` with `O_CREAT | O_EXCL` instead, which never
-     follows a link.
-  2. Which carry cases stay as wiring tests: in each file the exact case on an unchanged display
+  1. Which carry cases stay as wiring tests: in each file the exact case on an unchanged display
      and one mapped case, beside the tests that are not copies (a missing display, the step aside
      for a window macOS restored). A number asserted in a copy that has no row in the `carried`
      table gets one before the copy goes.
-  3. Where a test that moves or merges lands: a merged engine test keeps every assertion of both
+  2. Where a test that moves or merges lands: a merged engine test keeps every assertion of both
      and takes the wider test's name; the `FailureKind` and `SystemClock` tests get files named
      after their source files.
-  4. If the launch check on the runner reports anything but 0 or 1, I find out why and fix the
+  3. If the launch check on the runner reports anything but 0 or 1, I find out why and fix the
      cause; I don't widen the accepted statuses.
+  4. If a later macOS makes `.withoutOverwriting` follow a dangling symlink, the dangling-link test
+     fails, and `StarterFile.create` writes through `open(2)` with `O_CREAT | O_EXCL` instead.
   5. Codex is out of usage until 2026-12-10. At the plan checkpoint `sp-architect` reviews in its
      place; the pull request opens marked `[no Codex review]`, and the pre-merge review is retried
      hourly for up to 24 hours.
+
+## Decisions made without you
+
+1. **The spec review.** Codex's spec review (xreview `xr-1796520004-0cda0e8b`) ended unavailable:
+   Codex is out of usage. `sp-architect` reviewed the spec in its place, cold. To reverse: rerun
+   the spec review with Codex after 2026-12-10 and act on its findings as a spec change.
 
 ## Background
 
@@ -94,7 +99,9 @@ the audit judged worth keeping (the gated engine race tests, the dead-key consta
 
 `StarterFile.create(at url: URL, table: KeyboardLayoutTable) throws` creates `url`'s directory
 with its intermediates and writes `StarterFile.text(table:)` to `url` with `.withoutOverwriting`,
-which refuses anything already at the path, a link included, at the moment of the write.
+which refuses anything already at the path, a link included, at the moment of the write. On
+macOS 27 it refuses a dangling symlink too and leaves its destination uncreated (checked with a
+probe script on 2026-12-06).
 `SettingsActions.createStarterFile` calls it and keeps its log lines, its error text and its
 callback. TaflCore stays on Foundation.
 
@@ -137,7 +144,7 @@ against stand-ins that exit 0, exit 1 and end on SIGABRT.
 - `DisplayTransferTests` gains a table test of `carried` with these rows: an unchanged display, a
   Dock or menu-bar change, a move, a move with less reserved space, a change of size, a frame
   partly off the screen, and a record without the display frame. The copies in the two other
-  files are then cut as Decision 2 says.
+  files are then cut as Decision 1 says.
 - `badEscapeInList` asserts the line and `!failure.message.contains("must be")`, as `badEscape`
   does.
 - `failureMessages` becomes `FailureKindTests`: every case's category is non-empty, the
