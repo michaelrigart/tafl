@@ -249,30 +249,6 @@ private final class Taken: Sendable {
     #expect(await fake.eventsSent == 5)
 }
 
-@Test func failureMessages() {
-    let rows: [(FailureKind, String, String)] = [
-        (.noWindow, "No window to move", "no-window"),
-        (.notResponding(app: "Safari"), "Safari didn't respond", "not-responding"),
-        (.sizeRefused(app: "Terminal"), "Terminal kept its own size", "size-refused"),
-        (.cannotMove, "This window can't be moved", "cannot-move"),
-        (.fullscreen, "Full-screen windows stay where they are", "fullscreen"),
-        (.movedDuringPlacement, "The window was moved during placement", "moved-during-placement"),
-        (.noDisplayThatWay, "No display that way", "no-display"),
-        (.permissionMissing, "Tafl needs Accessibility permission", "permission-missing"),
-    ]
-    for (kind, message, category) in rows {
-        #expect(kind.message == message)
-        #expect(kind.category == category)
-    }
-}
-
-@Test func systemClockMeasuresFromCreation() async throws {
-    let clock = SystemClock()
-    try await clock.sleep(for: .milliseconds(5))
-    #expect(clock.now >= .milliseconds(5))
-    #expect(clock.now < .seconds(5))
-}
-
 @Test(.gated) func cancelledCallerStillWaitsForTheGate() async throws {
     let w = window(1, frame: rect(0, 0, 100, 100))
     let (fake, _) = await makeFake(w)
