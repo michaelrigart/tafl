@@ -1,8 +1,8 @@
 # Acting on the test audit — design
 
 **Date:** 2026-12-06
-**Status:** In progress
-**Sign-off:** pending
+**Status:** Approved
+**Sign-off:** Michael, 2026-12-06: "looks good, I follow your recommendations" (the `MemoryStore` bump path stays out of scope)
 **Size:** about 40 lines of non-test code: `StarterFile.create` (about 15) in
 `Packages/TaflCore/Sources/TaflCore/Settings/StarterFile.swift`, its call in
 `Tafl/Settings/SettingsActions.swift` (about 5), one CI step (about 10), and `TaflCore.swift`
