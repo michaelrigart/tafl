@@ -68,6 +68,9 @@ deleted (3). The rest is tests, about 250 lines added and 300 removed.
    Codex is out of usage. `sp-architect` reviewed the spec in its place, cold, and approved it in
    round 2 after its round-1 findings were fixed. To reverse: rerun the spec review with Codex
    after 2026-12-10 and act on its findings as a spec change.
+2. **The plan review.** Codex's plan review (xreview `xr-1796580027-9563b702`) also ended
+   unavailable. `sp-architect` reviews the plan in its place, cold, and execution starts once it
+   approves. To reverse: rerun the plan review with Codex after 2026-12-10.
 
 ## Background
 
